@@ -1,22 +1,24 @@
 ## Penpot on Coolify.
 ##
-## Notes on the Coolify-specific choices in this file:
-##  - No custom networks. Coolify creates its own isolated network per stack and
-##    attaches its Traefik proxy to it. Declaring a custom network leaves the
-##    containers unreachable from the proxy ("no available server").
-##    Service names still resolve as hostnames on the default network.
-##  - The frontend uses `expose:` rather than a `ports:` host bind, so Coolify's
-##    proxy can see the container port (8080) to route the domain at.
-##  - PENPOT_PUBLIC_URI and PENPOT_SECRET_KEY come from Coolify's
-##    Environment Variables tab. Both are required; the deploy fails loudly if unset.
+## NOTE: Coolify's compose parser does NOT support the `${VAR:?error}` guard —
+## it substitutes the error text as the value instead of failing. Only plain
+## `${VAR}` and `${VAR:-default}` behave as expected. Values that must be right
+## are therefore written literally below.
 ##
-## Set in Coolify -> Environment Variables:
-##   PENPOT_PUBLIC_URI=https://penpot.yourdomain.com   (must equal the frontend domain)
-##   PENPOT_SECRET_KEY=<random>   python3 -c "import secrets; print(secrets.token_urlsafe(64))"
+## Coolify-specific choices:
+##  - No custom networks. Coolify creates its own network per stack and attaches
+##    its Traefik proxy to it. A custom network leaves containers unreachable
+##    ("no available server"). Service names still resolve on the default network.
+##  - The frontend uses `expose:` not a `ports:` host bind, so Coolify's proxy
+##    can see container port 8080 to route the domain at.
 ##
-## Set the frontend domain on the penpot-frontend service ONLY.
-## Leave backend / exporter / mcp / mailcatch with no domain — the frontend
-## nginx reverse-proxies to them internally.
+## Set in Coolify -> Environment Variables (required):
+##   PENPOT_SECRET_KEY=<random>
+##     generate with: python3 -c "import secrets; print(secrets.token_urlsafe(64))"
+##   PENPOT_DATABASE_PASSWORD=<random>   (optional, defaults to "penpot")
+##
+## Set the domain on penpot-frontend ONLY. The frontend nginx reverse-proxies
+## to backend / exporter / mcp internally.
 
 volumes:
   penpot_postgres_v15: null
@@ -38,7 +40,7 @@ services:
       PENPOT_FLAGS: 'disable-email-verification enable-smtp enable-prepl-server enable-mcp'
       PENPOT_HTTP_SERVER_MAX_BODY_SIZE: 367001600
       PENPOT_HTTP_SERVER_MAX_MULTIPART_BODY_SIZE: 367001600
-      PENPOT_PUBLIC_URI: '${PENPOT_PUBLIC_URI:?set to your https:// frontend domain}'
+      PENPOT_PUBLIC_URI: 'https://penpot.coolify.ek.solutions'
 
   penpot-backend:
     image: 'penpotapp/backend:${PENPOT_VERSION:-2.16}'
@@ -52,10 +54,10 @@ services:
         condition: service_healthy
     environment:
       PENPOT_FLAGS: 'disable-email-verification enable-smtp enable-prepl-server enable-mcp'
-      PENPOT_PUBLIC_URI: '${PENPOT_PUBLIC_URI:?set to your https:// frontend domain}'
+      PENPOT_PUBLIC_URI: 'https://penpot.coolify.ek.solutions'
       PENPOT_HTTP_SERVER_MAX_BODY_SIZE: 367001600
       PENPOT_HTTP_SERVER_MAX_MULTIPART_BODY_SIZE: 367001600
-      PENPOT_SECRET_KEY: '${PENPOT_SECRET_KEY:?generate a random 512-bit base64 string}'
+      PENPOT_SECRET_KEY: '${PENPOT_SECRET_KEY}'
       PENPOT_DATABASE_URI: 'postgresql://penpot-postgres/penpot'
       PENPOT_DATABASE_USERNAME: penpot
       PENPOT_DATABASE_PASSWORD: '${PENPOT_DATABASE_PASSWORD:-penpot}'
@@ -82,8 +84,8 @@ services:
       penpot-valkey:
         condition: service_healthy
     environment:
-      PENPOT_SECRET_KEY: '${PENPOT_SECRET_KEY:?generate a random 512-bit base64 string}'
-      PENPOT_PUBLIC_URI: '${PENPOT_PUBLIC_URI:?set to your https:// frontend domain}'
+      PENPOT_SECRET_KEY: '${PENPOT_SECRET_KEY}'
+      PENPOT_PUBLIC_URI: 'https://penpot.coolify.ek.solutions'
       PENPOT_INTERNAL_URI: 'http://penpot-frontend:8080'
       PENPOT_REDIS_URI: 'redis://penpot-valkey/0'
 
