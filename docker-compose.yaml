@@ -37,7 +37,7 @@ services:
       - penpot-exporter
       - penpot-mcp
     environment:
-      PENPOT_FLAGS: 'disable-email-verification enable-smtp enable-prepl-server enable-mcp'
+      PENPOT_FLAGS: 'disable-email-verification disable-registration enable-smtp enable-mcp'
       PENPOT_HTTP_SERVER_MAX_BODY_SIZE: 367001600
       PENPOT_HTTP_SERVER_MAX_MULTIPART_BODY_SIZE: 367001600
       PENPOT_PUBLIC_URI: 'https://penpot.coolify.ek.solutions'
@@ -53,7 +53,7 @@ services:
       penpot-valkey:
         condition: service_healthy
     environment:
-      PENPOT_FLAGS: 'disable-email-verification enable-smtp enable-prepl-server enable-mcp'
+      PENPOT_FLAGS: 'disable-email-verification disable-registration enable-smtp enable-mcp'
       PENPOT_PUBLIC_URI: 'https://penpot.coolify.ek.solutions'
       PENPOT_HTTP_SERVER_MAX_BODY_SIZE: 367001600
       PENPOT_HTTP_SERVER_MAX_MULTIPART_BODY_SIZE: 367001600
